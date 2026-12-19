@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>curated-osint-directory-full</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, JetBrains Mono, Orbitron & Rajdhani -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Orbitron', 'Rajdhani', 'sans-serif'],
+            hud: ['Rajdhani', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#07090f',
+              900: '#0d121d',
+              850: '#121927',
+              800: '#192234',
+              700: '#253149',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+    .tree-branch { position: relative; }
+    .tree-branch::before {
+      content: '';
+      position: absolute;
+      left: 11px;
+      top: 0;
+      bottom: 14px;
+      width: 1px;
+      background: #27272a;
+    }
+    .tree-item { position: relative; }
+    .tree-item::before {
+      content: '';
+      position: absolute;
+      left: -13px;
+      top: 50%;
+      width: 12px;
+      height: 1px;
+      background: #27272a;
+    }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim { animation: slideUpFade 0.2s ease-out forwards; }
+
+    .hud-bg {
+      background-image:
+        radial-gradient(circle at 14% 0%, rgba(34, 211, 238, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 6%, rgba(168, 85, 247, 0.14), transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.08), transparent 45%),
+        linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+      position: relative;
+    }
+    .hud-bg::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.14) 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+      z-index: 1;
+    }
+    .hud-bg > * { position: relative; z-index: 2; }
+
+    .gaming-panel {
+      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+      box-shadow: inset 0 1px 0 rgba(148, 163, 184, 0.12), 0 14px 34px -18px rgba(0, 0, 0, 0.85);
+    }
+    .gaming-card {
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+      transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    }
+    .gaming-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px -12px rgba(34, 211, 238, 0.32), inset 0 1px 0 rgba(168, 85, 247, 0.28);
+    }
+    .neon-title { text-shadow: 0 0 18px rgba(34, 211, 238, 0.28); }
+
+    @keyframes scanSweep {
+      0% { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(260%) skewX(-18deg); }
+    }
+    .gaming-sheen { position: relative; overflow: hidden; }
+    .gaming-sheen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.12), transparent);
+      animation: scanSweep 6.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .hud-corner-frame {
+      background:
+        linear-gradient(to right, rgba(34, 211, 238, 0.55) 2px, transparent 2px) 0 0,
+        linear-gradient(to bottom, rgba(34, 211, 238, 0.55) 2px, transparent 2px) 0 0,
+        linear-gradient(to left, rgba(168, 85, 247, 0.55) 2px, transparent 2px) 100% 100%,
+        linear-gradient(to top, rgba(168, 85, 247, 0.55) 2px, transparent 2px) 100% 100%;
+      background-repeat: no-repeat;
+      background-size: 16px 16px;
+    }
+
+    body.is-embedded .embed-hide { display: none !important; }
+    body.is-embedded header { position: sticky; top: 0; }
+    body.is-embedded main { padding-top: 0.85rem; padding-bottom: 1.5rem; }
+    .gold-rim { box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25), 0 0 24px rgba(34, 211, 238, 0.14); }
+
+    #cyberCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+    }
+
+    #gamingIntro { transition: opacity 0.45s ease, visibility 0.45s ease; }
+    #gamingIntro.intro-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .himalaya-sky {
+      background:
+        radial-gradient(circle at 50% 18%, rgba(224, 242, 254, 0.22), transparent 48%),
+        radial-gradient(circle at 18% 12%, rgba(167, 243, 208, 0.14), transparent 40%),
+        linear-gradient(180deg, #0b1624 0%, #102338 42%, #1b3650 72%, #0a1420 100%);
+    }
+    @keyframes mistDrift {
+      0%, 100% { transform: translateX(-3%); opacity: 0.5; }
+      50% { transform: translateX(3%); opacity: 0.75; }
+    }
+    .himalaya-mist {
+      background: radial-gradient(ellipse at 50% 60%, rgba(226, 232, 240, 0.18), transparent 68%);
+      animation: mistDrift 14s ease-in-out infinite;
+    }
+    @keyframes snowFall {
+      0% { transform: translateY(-10vh) translateX(0); opacity: 0; }
+      15% { opacity: 0.7; }
+      85% { opacity: 0.6; }
+      100% { transform: translateY(105vh) translateX(28px); opacity: 0; }
+    }
+    .snow-dot {
+      position: absolute;
+      border-radius: 9999px;
+      background: rgba(248, 250, 252, 0.8);
+      animation: snowFall linear infinite;
+    }
+    .himalaya-glass {
+      background: rgba(10, 20, 32, 0.58);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(226, 232, 240, 0.22);
+      box-shadow: 0 28px 80px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+  </style>
+</head>
+<body class="hud-bg bg-surface-950 text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-100">
+  <!-- Himalayan Alpine Entry Overlay -->
+  <div id="gamingIntro" class="himalaya-sky fixed inset-0 z-[100] flex flex-col items-center justify-center p-6 text-center overflow-hidden">
+    <div class="himalaya-mist fixed inset-0 pointer-events-none"></div>
+    <div class="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+      <span class="snow-dot w-1 h-1" style="left:8%; animation-duration:13s; animation-delay:0s;"></span>
+      <span class="snow-dot w-1.5 h-1.5" style="left:19%; animation-duration:17s; animation-delay:2s;"></span>
+      <span class="snow-dot w-1 h-1" style="left:31%; animation-duration:12s; animation-delay:4s;"></span>
+      <span class="snow-dot w-2 h-2 opacity-40" style="left:46%; animation-duration:21s; animation-delay:1s;"></span>
+      <span class="snow-dot w-1 h-1" style="left:62%; animation-duration:14s; animation-delay:3s;"></span>
+      <span class="snow-dot w-1.5 h-1.5" style="left:75%; animation-duration:18s; animation-delay:5s;"></span>
+      <span class="snow-dot w-1 h-1" style="left:88%; animation-duration:15s; animation-delay:0.5s;"></span>
+    </div>
+
+    <svg class="fixed bottom-0 left-0 w-full h-[46vh] pointer-events-none opacity-90" viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="peakFar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0.38" />
+          <stop offset="100%" stop-color="#1e3a5f" stop-opacity="0.25" />
+        </linearGradient>
+        <linearGradient id="peakMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.32" />
+          <stop offset="100%" stop-color="#0f253c" stop-opacity="0.72" />
+        </linearGradient>
+        <linearGradient id="peakNear" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e293b" stop-opacity="0.88" />
+          <stop offset="100%" stop-color="#070d16" stop-opacity="1" />
+        </linearGradient>
+      </defs>
+      <path d="M0,320 L160,185 L290,260 L470,120 L620,230 L780,88 L960,210 L1140,130 L1290,235 L1440,165 L1440,420 L0,420 Z" fill="url(#peakFar)" />
+      <path d="M0,350 L210,220 L380,305 L560,175 L730,275 L920,160 L1120,270 L1280,195 L1440,295 L1440,420 L0,420 Z" fill="url(#peakMid)" />
+      <path d="M780,88 L742,140 L768,132 L788,148 L818,134 Z" fill="#f8fafc" fill-opacity="0.55" />
+      <path d="M470,120 L440,162 L462,155 L480,168 L502,156 Z" fill="#f8fafc" fill-opacity="0.45" />
+      <path d="M1140,130 L1110,172 L1132,165 L1152,178 L1172,166 Z" fill="#f8fafc" fill-opacity="0.45" />
+      <path d="M0,420 L0,360 L190,290 L360,365 L590,275 L820,355 L1050,265 L1260,340 L1440,285 L1440,420 Z" fill="url(#peakNear)" />
+    </svg>
+
+    <div class="relative z-10 himalaya-glass rounded-3xl max-w-lg w-full p-9 sm:p-11 space-y-6">
+      <div class="flex items-center justify-center gap-2.5 text-[10px] font-mono tracking-[0.28em] uppercase text-sky-200/80">
+        <span class="h-px w-8 bg-sky-200/35"></span>
+        <span>Elevation // High Ground</span>
+        <span class="h-px w-8 bg-sky-200/35"></span>
+      </div>
+
+      <div class="space-y-2.5">
+        <h2 class="font-display text-2xl sm:text-3xl font-semibold tracking-[0.08em] text-white break-words">curated-osint-directory-full</h2>
+        <p class="font-hud text-sm sm:text-base tracking-[0.22em] uppercase text-slate-300/90">Curated Intelligence • Maker Edition</p>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300/80 leading-relaxed max-w-sm mx-auto">
+        Quiet, disciplined reconnaissance. A curated high-altitude workspace for vetted OSINT tools, dorks, and CLI workflows.
+      </p>
+
+      <div class="w-3/4 mx-auto h-px bg-gradient-to-r from-transparent via-sky-200/40 to-transparent"></div>
+
+      <button onclick="enterGamingSite()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-slate-100 via-sky-100 to-slate-200 hover:from-white hover:to-sky-50 text-slate-900 font-hud text-sm sm:text-base font-bold tracking-[0.22em] uppercase shadow-[0_12px_32px_rgba(14,165,233,0.22)] transition transform hover:scale-[1.015] cursor-pointer">
+        Enter the Summit
+      </button>
+
+      <p class="text-[10px] font-mono text-slate-400/80">
+        Press <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-slate-200">Enter</kbd> or <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-slate-200">Space</kbd> to enter
+      </p>
+    </div>
+  </div>
+
+  <canvas id="cyberCanvas" aria-hidden="true"></canvas>
+
+  <header class="sticky top-0 z-30 bg-surface-950/90 backdrop-blur-xl border-b border-cyan-500/30 gaming-sheen gold-rim">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500/25 via-surface-850 to-amber-500/20 border border-amber-400/45 flex items-center justify-center">
+          <svg class="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2 4 6v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V6l-8-4Z" />
+            <circle cx="12" cy="11.5" r="2.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-xs sm:text-sm font-bold tracking-wider text-white neon-title">curated-osint-directory-full</h1>
+            <span id="headerStatsBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-amber-500/10 text-amber-300 border border-amber-400/30">CURATED</span>
+          </div>
+          <p class="font-hud text-xs tracking-wide uppercase text-slate-400">Full-Page Embed Deck · Tactical Recon &amp; CLI</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <a href="#maker" class="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-xs font-mono text-purple-200 transition">#maker</a>
+        <button onclick="openProfileModal()" title="View Maker Profile" class="px-2.5 py-1.5 rounded-lg bg-surface-900 hover:bg-surface-800 border border-cyan-500/35 text-xs font-medium text-cyan-200 flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="headerOperatorName">Maker</span>
+        </button>
+        <a id="popoutLink" href="https://sites.google.com/view/curated-osint-directory-full" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-medium items-center gap-1.5 transition">Pop Out ↗</a>
+        <div class="inline-flex rounded-lg bg-surface-900 border border-zinc-800 p-0.5">
+          <button id="btnViewTree" onclick="setViewMode('tree')" class="px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition">Tree</button>
+          <button id="btnViewGrid" onclick="setViewMode('grid')" class="px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition">Grid</button>
+        </div>
+        <button onclick="triggerImport()" class="px-2.5 py-1.5 rounded-lg bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-xs font-medium text-zinc-300 hover:text-white transition">Import</button>
+        <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportFile(event)" />
+        <button onclick="exportData()" class="px-2.5 py-1.5 rounded-lg bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-xs font-medium text-zinc-300 hover:text-white transition">Export</button>
+        <button onclick="openResetConfirm()" class="px-2.5 py-1.5 rounded-lg bg-surface-900 hover:bg-red-950/40 border border-zinc-800 text-xs font-medium text-zinc-400 hover:text-red-300 transition">Reset</button>
+        <button onclick="openDorkBuilder()" class="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-purple-300 text-xs font-medium transition">Dork Lab</button>
+        <button onclick="openCommandPalette()" class="px-2.5 py-1.5 rounded-lg bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-xs font-mono text-zinc-300 hover:text-white transition">⌘K</button>
+        <button onclick="openToolModal()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold transition">+ Add Tool</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+    <section id="operatorBanner" class="gaming-panel hud-corner-frame bg-surface-900/95 border border-purple-500/30 px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"></section>
+
+    <section class="gaming-panel hud-corner-frame bg-surface-900/95 border border-emerald-500/35 px-4 py-3.5 space-y-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <span class="text-[11px] font-display uppercase tracking-widest text-emerald-300 shrink-0">Web Search Engine</span>
+        <input id="webSearchInput" type="text" placeholder="Search the web (e.g., site:example.com filetype:pdf, username, IP)..." onkeydown="if(event.key==='Enter') runWebSearch('google')" class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-surface-950 border border-emerald-500/25 focus:border-emerald-400 text-xs font-mono text-white placeholder-slate-500 outline-none transition" />
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="runWebSearch('google')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-mono text-emerald-200 transition">Google ↗</button>
+        <button onclick="runWebSearch('ddg')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-[11px] font-mono text-amber-200 transition">DuckDuckGo ↗</button>
+        <button onclick="runWebSearch('bing')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-[11px] font-mono text-sky-200 transition">Bing ↗</button>
+        <button onclick="runWebSearch('brave')" class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/35 text-[11px] font-mono text-orange-200 transition">Brave ↗</button>
+        <button onclick="runWebSearch('shodan')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-[11px] font-mono text-rose-200 transition">Shodan ↗</button>
+        <button onclick="runWebSearch('github')" class="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-[11px] font-mono text-purple-200 transition">GitHub ↗</button>
+      </div>
+    </section>
+
+    <section class="gaming-panel hud-corner-frame bg-surface-900/95 border border-cyan-500/35 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0"></span>
+        <span class="text-[11px] font-display uppercase tracking-widest text-cyan-300 shrink-0">Target Lock</span>
+        <input id="targetInput" type="text" placeholder="example.com, target_user, or 1.1.1.1 (injects into CLI snippets)" oninput="handleTargetChange(this.value)" class="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-surface-950 border border-cyan-500/20 focus:border-cyan-400 text-xs font-mono text-white placeholder-slate-500 outline-none transition" />
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="copyTargetDorkPack()" class="px-2.5 py-1.5 rounded-lg bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-[11px] font-mono text-emerald-300 transition">Copy Dork Pack</button>
+        <button onclick="clearTarget()" class="px-2.5 py-1.5 rounded-lg bg-surface-950 hover:bg-surface-800 border border-zinc-800 text-[11px] font-mono text-zinc-400 transition">Clear</button>
+      </div>
+    </section>
+
+    <section id="statsBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></section>
+    <section id="xpStrip" class="gaming-panel bg-surface-900/90 border border-purple-500/25 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"></section>
+
+    <section class="gaming-panel hud-corner-frame bg-surface-900/95 border border-slate-800/90 p-4 space-y-3.5">
+      <div class="flex flex-col md:flex-row gap-3">
+        <div class="relative flex-1">
+          <input id="searchInput" type="text" placeholder="Search tools, categories, tags, CLI snippets, or notes..." oninput="handleSearch(this.value)" class="w-full pl-4 pr-9 py-2.5 rounded-lg bg-surface-950 border border-zinc-800 focus:border-emerald-500/60 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition" />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-zinc-500 hover:text-zinc-200">✕</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="statusFilter" onchange="setStatusFilter(this.value)" class="px-3 py-2.5 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-medium text-zinc-200 outline-none cursor-pointer">
+            <option value="all">Status: All</option>
+            <option value="active">Active</option>
+            <option value="free">Free</option>
+            <option value="api-key">API Key</option>
+            <option value="cli">CLI</option>
+            <option value="limited">Limited / Caution</option>
+            <option value="dead">Dead</option>
+          </select>
+          <button id="pinnedToggle" onclick="togglePinnedOnly()" class="px-3 py-2.5 rounded-lg border text-xs font-medium transition">Pinned Only</button>
+          <button id="btnClearFilters" onclick="resetAllFilters()" class="hidden px-2.5 py-2.5 rounded-lg bg-zinc-800/70 hover:bg-zinc-700/70 text-xs font-medium text-zinc-300 transition">Clear filters</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-500 mr-1">Tags:</span>
+        <div id="tagChipsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+    </section>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <p id="resultsCount" class="text-xs text-zinc-400 font-mono"></p>
+      <div id="treeControls" class="hidden flex items-center gap-2">
+        <button onclick="expandAllCategories()" class="text-xs text-zinc-400 hover:text-emerald-400 transition">Expand all</button>
+        <span class="text-zinc-700">/</span>
+        <button onclick="collapseAllCategories()" class="text-xs text-zinc-400 hover:text-cyan-400 transition">Collapse all</button>
+      </div>
+    </div>
+
+    <section id="viewContainer" class="min-h-[320px]"></section>
+
+    <section id="maker" class="scroll-mt-24 gaming-panel hud-corner-frame bg-surface-900/95 border border-cyan-500/30 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <div class="space-y-2 max-w-2xl">
+        <span class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/35 text-[10px] font-mono uppercase tracking-widest text-cyan-300">Maker // Creator</span>
+        <h2 class="font-display text-lg sm:text-xl font-bold text-white neon-title">Maker Profile</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          Click <strong class="text-cyan-300">View Maker Profile</strong> to open the creator card. Includes vetted OSINT tools, <strong class="text-cyan-300">Target Lock</strong> CLI injection, <strong class="text-purple-300">Dork Lab</strong>, and <strong class="text-emerald-300">⌘K Command Palette</strong>.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button onclick="openProfileModal()" class="px-3.5 py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-semibold text-cyan-200 transition">View Maker Profile</button>
+        <button onclick="openDorkBuilder()" class="px-3.5 py-2 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-xs font-semibold text-purple-200 transition">Launch Dork Lab</button>
+        <button onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="px-3.5 py-2 rounded-lg bg-surface-950 hover:bg-surface-800 border border-zinc-800 text-xs font-mono text-zinc-300 transition">↑ Top</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="embed-hide border-t border-zinc-800/70 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+      <span>Maintained by <strong id="footerOperatorName" class="text-zinc-300">Maker</strong> · Local-first OSINT Directory (<code class="font-mono text-zinc-400">localStorage</code>)</span>
+      <span class="font-mono">⌘K palette · / search · Esc close</span>
+    </div>
+  </footer>
+
+  <!-- Modals & Drawer -->
+  <div id="profileModal" onclick="if(event.target===this)closeProfileModal()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-surface-900 border border-cyan-500/35 rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">Operator Profile</h2>
+          <p class="text-xs text-zinc-400">Saved locally in your browser.</p>
+        </div>
+        <button onclick="closeProfileModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-surface-800">✕</button>
+      </div>
+      <form onsubmit="saveProfileForm(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs text-zinc-300 mb-1">Name</label><input id="profName" type="text" required class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-white outline-none" /></div>
+          <div><label class="block text-xs text-zinc-300 mb-1">Handle</label><input id="profHandle" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-mono text-cyan-300 outline-none" /></div>
+          <div><label class="block text-xs text-zinc-300 mb-1">Role</label><input id="profRole" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-white outline-none" /></div>
+          <div><label class="block text-xs text-zinc-300 mb-1">Location</label><input id="profLocation" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-white outline-none" /></div>
+        </div>
+        <div><label class="block text-xs text-zinc-300 mb-1">Bio</label><textarea id="profBio" rows="2" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-zinc-100 outline-none"></textarea></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs text-zinc-300 mb-1">GitHub URL</label><input id="profGithub" type="url" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-mono text-white outline-none" /></div>
+          <div><label class="block text-xs text-zinc-300 mb-1">Social URL</label><input id="profSocial" type="url" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-mono text-white outline-none" /></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-zinc-800">
+          <button type="button" onclick="closeProfileModal()" class="px-3.5 py-2 rounded-lg bg-surface-800 text-xs text-zinc-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-semibold">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="paletteModal" onclick="if(event.target===this)closeCommandPalette()" class="hidden fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-surface-900 border border-zinc-700/90 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-zinc-800 flex items-center gap-2.5">
+        <span class="text-xs font-mono text-emerald-400">⌘K</span>
+        <input id="paletteInput" type="text" oninput="renderPaletteResults()" placeholder="Jump to any OSINT tool or action..." class="flex-1 bg-transparent text-sm text-white placeholder-zinc-500 outline-none" />
+        <button onclick="closeCommandPalette()" class="text-xs font-mono text-zinc-500">ESC</button>
+      </div>
+      <div id="paletteResults" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <div id="dorkModal" onclick="if(event.target===this)closeDorkBuilder()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-surface-900 border border-zinc-800 rounded-2xl w-full max-w-xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <h2 class="text-base font-semibold text-white">Google Dork Lab</h2>
+        <button onclick="closeDorkBuilder()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input id="dorkDomain" type="text" placeholder="example.com" oninput="updateDorkPreview()" class="px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-mono text-white outline-none" />
+        <select id="dorkPreset" onchange="updateDorkPreview()" class="px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-white outline-none">
+          <option value="pdf">Exposed PDFs &amp; Docs</option>
+          <option value="index">Open Directory Listings</option>
+          <option value="config">Config / Backup Extensions</option>
+          <option value="github">GitHub Mentions</option>
+          <option value="subdomains">Subdomain Sweep</option>
+        </select>
+      </div>
+      <pre id="dorkPreview" class="p-3.5 rounded-xl bg-surface-950 border border-purple-500/30 font-mono text-xs text-purple-300 overflow-x-auto"></pre>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button onclick="copyDorkPreview()" class="px-3 py-2 rounded-lg bg-surface-800 text-xs text-zinc-200">Copy Query</button>
+        <button onclick="launchDorkGoogle()" class="px-3 py-2 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-xs font-semibold text-cyan-200">Search Google</button>
+        <button onclick="saveDorkAsTool()" class="px-3 py-2 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-semibold">Save to Directory</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="drawerBackdrop" onclick="closeDrawer()" class="hidden fixed inset-0 z-40 bg-black/60"></div>
+  <aside id="detailDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-lg bg-surface-900 border-l border-zinc-800 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col"></aside>
+
+  <div id="toolModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-surface-900 border border-zinc-800 rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-surface-900 border-b border-zinc-800 px-5 py-4 flex items-center justify-between">
+        <h2 id="modalTitle" class="text-base font-semibold text-white">Add New Tool</h2>
+        <button onclick="closeToolModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <form id="toolForm" onsubmit="saveToolForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="formToolId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2"><label class="block text-xs text-zinc-300 mb-1">Name *</label><input id="formName" type="text" required class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-sm text-white outline-none" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs text-zinc-300 mb-1">URL</label><input id="formUrl" type="url" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-mono text-white outline-none" /></div>
+          <div><label class="block text-xs text-zinc-300 mb-1">Category *</label><input id="formCategory" type="text" required list="categorySuggestions" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-sm text-white outline-none" /><datalist id="categorySuggestions"></datalist></div>
+          <div><label class="block text-xs text-zinc-300 mb-1">Subcategory</label><input id="formSubcategory" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-sm text-white outline-none" /></div>
+          <div><label class="block text-xs text-zinc-300 mb-1">Status</label><select id="formStatus" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-sm text-white outline-none"><option value="active">Active</option><option value="free">Free</option><option value="api-key">API Key</option><option value="cli">CLI</option><option value="limited">Limited</option><option value="dead">Dead</option></select></div>
+          <div class="flex items-end pb-1"><label class="inline-flex items-center gap-2 text-sm text-zinc-300"><input id="formPinned" type="checkbox" class="w-4 h-4" /> Pin to starter kit</label></div>
+        </div>
+        <div><label class="block text-xs text-zinc-300 mb-1">Tags (comma-separated)</label><input id="formTags" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-mono text-white outline-none" /></div>
+        <div><label class="block text-xs text-zinc-300 mb-1">CLI Snippet</label><textarea id="formCli" rows="2" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-mono text-cyan-300 outline-none"></textarea></div>
+        <div><label class="block text-xs text-zinc-300 mb-1">Notes</label><textarea id="formNotes" rows="3" class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-sm text-zinc-100 outline-none"></textarea></div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+          <button type="button" onclick="closeToolModal()" class="px-4 py-2 rounded-lg bg-surface-800 text-xs text-zinc-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-semibold">Save Tool</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-surface-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-semibold text-white">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-zinc-400"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-lg bg-surface-800 text-xs text-zinc-300">Cancel</button>
+        <button id="confirmActionBtn" class="px-3.5 py-2 rounded-lg bg-red-600 text-white text-xs font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'curated_osint_directory_v2';
+    const PREFS_KEY = 'curated_osint_prefs_v1';
+    const PROFILE_KEY = 'curated_osint_profile_v1';
+
+    const DEFAULT_PROFILE = {
+      name: 'Aman',
+      handle: '@aman_osint',
+      role: 'OSINT & Recon Analyst',
+      location: 'Jaipur, India',
+      bio: 'Curating verified OSINT tools, passive dorks, and CLI triage workflows.',
+      github: '',
+      social: ''
+    };
+
+    const DEFAULT_TOOLS = [
+      { id: 'whatsmyname', name: 'WhatsMyName', category: 'Username', subcategory: 'Search Engines', url: 'https://whatsmyname.app', legend: ['T'], tags: ['free', 'passive', 'no-login'], status: 'active', pinned: true, cli: '', notes: 'Community username enumeration database.' },
+      { id: 'sherlock', name: 'Sherlock', category: 'Username', subcategory: 'CLI Enumeration', url: 'https://github.com/sherlock-project/sherlock', legend: ['T'], tags: ['free', 'passive', 'cli'], status: 'cli', pinned: true, cli: 'sherlock target_username --print-found', notes: 'Hunt social media accounts by username.' },
+      { id: 'crt-sh', name: 'crt.sh', category: 'Domain Name & DNS', subcategory: 'Certificate Transparency', url: 'https://crt.sh', legend: [], tags: ['free', 'passive', 'no-login', 'cli'], status: 'active', pinned: true, cli: 'curl -s "https://crt.sh/?q=%25.example.com&output=json" | jq -r ".[].name_value" | sort -u', notes: 'Passive subdomain discovery via CT logs.' },
+      { id: 'subfinder', name: 'Subfinder', category: 'Domain Name & DNS', subcategory: 'Subdomains', url: 'https://github.com/projectdiscovery/subfinder', legend: ['T'], tags: ['free', 'passive', 'cli'], status: 'cli', pinned: true, cli: 'subfinder -d example.com -silent', notes: 'Fast passive subdomain enumeration.' },
+      { id: 'ipinfo', name: 'ipinfo.io', category: 'IP Address & Network', subcategory: 'Geolocation & ASN', url: 'https://ipinfo.io', legend: [], tags: ['free', 'passive', 'cli'], status: 'active', pinned: true, cli: 'curl -s https://ipinfo.io/1.1.1.1/json | jq', notes: 'IP geolocation, ASN, and CIDR details.' },
+      { id: 'google-lens', name: 'Google Lens', category: 'Images, Videos & Media', subcategory: 'Reverse Image', url: 'https://lens.google.com', legend: [], tags: ['free', 'passive', 'no-login'], status: 'active', pinned: true, cli: '', notes: 'Reverse image search and OCR.' },
+      { id: 'ghdb', name: 'Google Dorks / GHDB', category: 'Search Engines & Dorking', subcategory: 'Dorks', url: 'https://www.exploit-db.com/google-hacking-database', legend: ['D'], tags: ['free', 'passive', 'no-login'], status: 'active', pinned: true, cli: 'site:example.com filetype:pdf OR intitle:"index of"', notes: 'Curated Google dork reference.' },
+      { id: 'wayback-machine', name: 'Wayback Machine', category: 'Public Records & Threat Intel', subcategory: 'Archives', url: 'https://web.archive.org', legend: [], tags: ['free', 'passive', 'cli'], status: 'active', pinned: true, cli: 'curl -s "http://web.archive.org/cdx/search/cdx?url=*.example.com/*&output=text" | head -n 30', notes: 'Historical snapshots and CDX API.' }
+    ];
+
+    const CORE_TAGS = ['free', 'passive', 'active', 'cli', 'no-login', 'api-key'];
+
+    let state = {
+      tools: [],
+      profile: { ...DEFAULT_PROFILE },
+      viewMode: 'tree',
+      searchQuery: '',
+      activeTarget: '',
+      selectedTags: new Set(),
+      statusFilter: 'all',
+      pinnedOnly: false,
+      expandedCategories: new Set(),
+      activeToolId: null,
+      confirmCallback: null
+    };
+
+    const escapeHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const generateId = n => `${(n||'tool').toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${Date.now().toString(36)}`;
+
+    function loadState() {
+      try { state.profile = { ...DEFAULT_PROFILE, ...JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}') }; } catch {}
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        state.tools = Array.isArray(raw) ? raw : JSON.parse(JSON.stringify(DEFAULT_TOOLS));
+      } catch { state.tools = JSON.parse(JSON.stringify(DEFAULT_TOOLS)); }
+      try {
+        const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        if (prefs.viewMode === 'grid' || prefs.viewMode === 'tree') state.viewMode = prefs.viewMode;
+      } catch {}
+      state.tools.forEach(t => state.expandedCategories.add(t.category));
+    }
+
+    function saveTools() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tools)); }
+    function savePrefs() { localStorage.setItem(PREFS_KEY, JSON.stringify({ viewMode: state.viewMode })); }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const cls = type === 'success' ? 'bg-surface-850 border-emerald-500/40 text-emerald-300' : type === 'error' ? 'bg-surface-850 border-rose-500/40 text-rose-300' : 'bg-surface-850 border-cyan-500/40 text-cyan-300';
+      el.className = `toast-anim pointer-events-auto px-3.5 py-2.5 rounded-lg border shadow-xl text-xs font-medium ${cls}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    function copyTextToClipboard(text, msg = 'Copied') {
+      if (!text) return;
+      navigator.clipboard?.writeText(text).then(() => showToast(msg, 'success')).catch(() => showToast('Copy failed', 'error'));
+    }
+
+    function applyTargetToCli(cli) {
+      if (!cli) return '';
+      const t = (state.activeTarget || '').trim();
+      if (!t) return cli;
+      return cli.replace(/example\.com/g, t).replace(/target_username|target_user|username/g, t).replace(/1\.1\.1\.1/g, t);
+    }
+
+    function handleTargetChange(v) { state.activeTarget = v; if (state.activeToolId) openDrawer(state.activeToolId); renderMainView(); }
+    function clearTarget() { state.activeTarget = ''; document.getElementById('targetInput').value = ''; if (state.activeToolId) openDrawer(state.activeToolId); renderMainView(); }
+
+    function runWebSearch(engine) {
+      const q = (document.getElementById('webSearchInput')?.value || state.activeTarget || '').trim();
+      if (!q) return showToast('Enter a search query first', 'info');
+      const enc = encodeURIComponent(q);
+      const map = {
+        google: `https://www.google.com/search?q=${enc}`,
+        ddg: `https://duckduckgo.com/?q=${enc}`,
+        bing: `https://www.bing.com/search?q=${enc}`,
+        brave: `https://search.brave.com/search?q=${enc}`,
+        shodan: `https://www.shodan.io/search?query=${enc}`,
+        github: `https://github.com/search?q=${enc}`
+      };
+      window.open(map[engine] || map.google, '_blank', 'noopener,noreferrer');
+    }
+
+    function copyTargetDorkPack() {
+      const t = (state.activeTarget || 'example.com').trim();
+      copyTextToClipboard([`site:${t}`, `site:*.${t} -www`, `site:${t} filetype:pdf`, `site:${t} intitle:"index of"`, `"${t}" site:github.com`].join('\n'), `Copied dorks for ${t}`);
+    }
+
+    function renderProfileBanner() {
+      const p = state.profile || DEFAULT_PROFILE;
+      document.getElementById('operatorBanner').innerHTML = `
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500/25 via-purple-500/20 to-amber-500/20 border border-cyan-400/40 flex items-center justify-center font-display text-sm font-bold text-cyan-200 shrink-0">MK</div>
+          <div>
+            <div class="flex items-center gap-2"><span class="font-display text-sm font-bold text-white uppercase tracking-wider">Maker</span><span class="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/30 text-[10px] font-mono text-purple-200">Creator Profile</span></div>
+            <p class="text-xs text-slate-400 mt-0.5">Personal name is hidden on the main deck—open the Maker profile to view full details.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          ${p.github ? `<a href="${escapeHtml(p.github)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-surface-950 border border-zinc-800 text-[11px] font-mono text-zinc-200">GitHub ↗</a>` : ''}
+          ${p.social ? `<a href="${escapeHtml(p.social)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-surface-950 border border-zinc-800 text-[11px] font-mono text-zinc-200">Social ↗</a>` : ''}
+          <button onclick="openProfileModal()" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/35 text-[11px] font-mono text-cyan-200">View Profile</button>
+        </div>`;
+    }
+
+    function openProfileModal() {
+      const p = state.profile || DEFAULT_PROFILE;
+      profName.value = p.name || ''; profHandle.value = p.handle || ''; profRole.value = p.role || '';
+      profLocation.value = p.location || ''; profBio.value = p.bio || ''; profGithub.value = p.github || ''; profSocial.value = p.social || '';
+      profileModal.classList.remove('hidden');
+    }
+    function closeProfileModal() { profileModal.classList.add('hidden'); }
+    function saveProfileForm(e) {
+      e.preventDefault();
+      state.profile = { name: profName.value.trim() || 'Aman', handle: profHandle.value.trim(), role: profRole.value.trim(), location: profLocation.value.trim(), bio: profBio.value.trim(), github: profGithub.value.trim(), social: profSocial.value.trim() };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile));
+      closeProfileModal(); renderProfileBanner(); showToast('Profile saved', 'success');
+    }
+
+    function openCommandPalette() { paletteModal.classList.remove('hidden'); paletteInput.value = ''; renderPaletteResults(); paletteInput.focus(); }
+    function closeCommandPalette() { paletteModal.classList.add('hidden'); }
+    function renderPaletteResults() {
+      const q = (paletteInput.value || '').trim().toLowerCase();
+      const actions = [
+        { label: 'View Maker Profile', meta: 'Profile', run: () => { closeCommandPalette(); openProfileModal(); } },
+        { label: 'Add New OSINT Tool', meta: 'Action', run: () => { closeCommandPalette(); openToolModal(); } },
+        { label: 'Open Google Dork Lab', meta: 'Action', run: () => { closeCommandPalette(); openDorkBuilder(); } },
+        { label: 'Export tools.json', meta: 'Action', run: () => { closeCommandPalette(); exportData(); } }
+      ];
+      const matches = state.tools.filter(t => !q || t.name.toLowerCase().includes(q)).slice(0, 10).map(t => ({ label: t.name, meta: t.category, run: () => { closeCommandPalette(); openDrawer(t.id); } }));
+      const items = [...actions.filter(a => !q || a.label.toLowerCase().includes(q)), ...matches];
+      paletteResults.innerHTML = items.map((it, i) => `<button data-i="${i}" class="p-row w-full px-3 py-2 rounded-lg hover:bg-surface-800 flex justify-between text-left text-xs"><span class="text-white">${escapeHtml(it.label)}</span><span class="font-mono text-zinc-500">${escapeHtml(it.meta)}</span></button>`).join('');
+      paletteResults.querySelectorAll('.p-row').forEach((b, i) => b.onclick = items[i].run);
+    }
+
+    function buildDorkQuery() {
+      const d = (dorkDomain.value || state.activeTarget || 'example.com').trim();
+      const map = {
+        pdf: `site:${d} filetype:pdf OR filetype:xlsx`,
+        index: `site:${d} intitle:"index of"`,
+        config: `site:${d} (ext:env OR ext:log OR ext:sql OR ext:bak)`,
+        github: `"${d}" site:github.com`,
+        subdomains: `site:*.${d} -www`
+      };
+      return map[dorkPreset.value] || `site:${d}`;
+    }
+    function openDorkBuilder() { if (!dorkDomain.value) dorkDomain.value = (state.activeTarget || 'example.com').trim(); updateDorkPreview(); dorkModal.classList.remove('hidden'); }
+    function closeDorkBuilder() { dorkModal.classList.add('hidden'); }
+    function updateDorkPreview() { dorkPreview.textContent = buildDorkQuery(); }
+    function copyDorkPreview() { copyTextToClipboard(buildDorkQuery(), 'Dork copied'); }
+    function launchDorkGoogle() { window.open(`https://www.google.com/search?q=${encodeURIComponent(buildDorkQuery())}`, '_blank', 'noopener,noreferrer'); }
+    function saveDorkAsTool() {
+      const q = buildDorkQuery();
+      const tool = { id: generateId('dork'), name: `Dork: ${dorkPreset.selectedOptions[0].text}`, url: `https://www.google.com/search?q=${encodeURIComponent(q)}`, category: 'Search Engines & Dorking', subcategory: 'Custom Dork Lab', legend: ['D'], status: 'active', pinned: false, tags: ['free', 'passive'], cli: q, notes: 'Saved from Dork Lab.' };
+      state.tools.unshift(tool); state.expandedCategories.add(tool.category); saveTools(); closeDorkBuilder(); renderAll(); showToast('Saved dork', 'success');
+    }
+
+    function getFilteredTools() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.tools.filter(t => {
+        if (state.pinnedOnly && !t.pinned) return false;
+        if (state.statusFilter !== 'all' && t.status !== state.statusFilter) return false;
+        if (state.selectedTags.size && ![...state.selectedTags].every(tag => (t.tags || []).includes(tag))) return false;
+        if (q && ![t.name, t.category, t.subcategory, t.notes, t.cli, t.url, ...(t.tags || [])].join(' ').toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderAll() {
+      renderProfileBanner();
+      const total = state.tools.length;
+      const active = state.tools.filter(t => ['active','free','cli'].includes(t.status)).length;
+      const pinned = state.tools.filter(t => t.pinned).length;
+      const cliCount = state.tools.filter(t => Boolean(t.cli)).length;
+      const cats = new Set(state.tools.map(t => t.category)).size;
+      headerStatsBadge.textContent = `${total} TOOLS · ${cats} CATS`;
+      statsBar.innerHTML = [
+        ['Arsenal', total, 'text-white'],
+        ['Active', active, 'text-emerald-400'],
+        ['Pinned', pinned, 'text-amber-400'],
+        ['CLI Ready', cliCount, 'text-purple-300']
+      ].map(([l,v,c]) => `<div class="gaming-card bg-surface-900/95 border border-slate-800 px-4 py-3"><p class="text-[11px] font-mono uppercase text-slate-400">${l}</p><p class="text-xl font-display font-bold ${c} mt-0.5">${v}</p></div>`).join('');
+
+      const xp = Math.min(100, Math.round((pinned * 8 + cliCount * 6 + cats * 5) / 1.2));
+      xpStrip.innerHTML = `<span class="text-xs font-mono text-cyan-300">LOADOUT XP</span><div class="flex items-center gap-3 w-full sm:w-64"><div class="flex-1 h-2 rounded-full bg-surface-950 overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-400 to-purple-400" style="width:${xp}%"></div></div><span class="text-xs font-mono text-cyan-300">${xp}%</span></div>`;
+
+      const tags = [...new Set([...CORE_TAGS, ...state.tools.flatMap(t => t.tags || [])])];
+      tagChipsContainer.innerHTML = tags.map(tag => `<button onclick="toggleTag('${escapeHtml(tag)}')" class="px-2.5 py-1 rounded-md border text-[11px] font-mono ${state.selectedTags.has(tag) ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' : 'bg-surface-950 text-zinc-400 border-zinc-800'}">#${escapeHtml(tag)}</button>`).join('');
+      btnViewTree.className = `px-2.5 py-1.5 rounded-md text-xs font-medium ${state.viewMode === 'tree' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40' : 'text-zinc-400'}`;
+      btnViewGrid.className = `px-2.5 py-1.5 rounded-md text-xs font-medium ${state.viewMode === 'grid' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40' : 'text-zinc-400'}`;
+      treeControls.classList.toggle('hidden', state.viewMode !== 'tree');
+      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      btnClearFilters.classList.toggle('hidden', !(state.searchQuery || state.selectedTags.size || state.statusFilter !== 'all' || state.pinnedOnly));
+      categorySuggestions.innerHTML = [...new Set(state.tools.map(t => t.category))].map(c => `<option value="${escapeHtml(c)}">`).join('');
+      renderMainView();
+    }
+
+    function renderMainView() {
+      const list = getFilteredTools();
+      resultsCount.textContent = `Showing ${list.length} of ${state.tools.length} tools`;
+      if (!list.length) {
+        viewContainer.innerHTML = `<div class="bg-surface-900 border border-dashed border-zinc-800 rounded-2xl p-10 text-center text-sm text-zinc-400">No matching tools.</div>`;
+        return;
+      }
+      if (state.viewMode === 'grid') {
+        viewContainer.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${list.map(t => `
+          <article onclick="openDrawer('${escapeHtml(t.id)}')" class="gaming-card bg-surface-900/95 border border-slate-800 hover:border-cyan-400/50 p-4 space-y-2.5 cursor-pointer">
+            <div class="flex items-start justify-between gap-2"><h3 class="text-sm font-semibold text-white">${escapeHtml(t.name)}</h3><span class="text-[10px] font-mono text-cyan-300">${escapeHtml(t.status)}</span></div>
+            <p class="text-[11px] font-mono text-cyan-400/80">${escapeHtml(t.category)}</p>
+            <p class="text-xs text-zinc-400 line-clamp-2">${escapeHtml(t.notes || '')}</p>
+            ${t.cli ? `<pre class="p-2 rounded bg-surface-950 font-mono text-[10px] text-cyan-300 truncate">${escapeHtml(applyTargetToCli(t.cli))}</pre>` : ''}
+          </article>`).join('')}</div>`;
+      } else {
+        const grouped = new Map();
+        list.forEach(t => { if (!grouped.has(t.category)) grouped.set(t.category, []); grouped.get(t.category).push(t); });
+        viewContainer.innerHTML = `<div class="space-y-3">${[...grouped.entries()].map(([cat, items]) => {
+          const open = state.expandedCategories.has(cat) || Boolean(state.searchQuery);
+          return `<div class="gaming-card bg-surface-900/95 border border-slate-800 overflow-hidden">
+            <button onclick="toggleCategory('${escapeHtml(cat)}')" class="w-full px-4 py-3 flex justify-between items-center text-left hover:bg-surface-850">
+              <span class="font-hud text-base font-bold uppercase text-white">${escapeHtml(cat)}</span>
+              <span class="text-xs font-mono text-cyan-300">${items.length}</span>
+            </button>
+            ${open ? `<div class="tree-branch px-4 pb-4 pt-2 space-y-1.5 border-t border-slate-800">${items.map(t => `
+              <div class="tree-item flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface-950/80 border border-slate-800">
+                <button onclick="openDrawer('${escapeHtml(t.id)}')" class="text-left text-xs sm:text-sm text-white hover:text-cyan-300 truncate flex-1">${escapeHtml(t.name)} ${t.pinned ? '★' : ''}</button>
+                ${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-surface-900 border border-zinc-800 text-[11px] font-mono text-emerald-300">Open ↗</a>` : ''}
+              </div>`).join('')}</div>` : ''}
+          </div>`;
+        }).join('')}</div>`;
+      }
+    }
+
+    function openDrawer(id) {
+      const t = state.tools.find(x => x.id === id);
+      if (!t) return;
+      state.activeToolId = id;
+      detailDrawer.innerHTML = `
+        <div class="p-5 border-b border-zinc-800 flex justify-between items-start">
+          <div><h2 class="text-lg font-bold text-white">${escapeHtml(t.name)}</h2><p class="text-xs font-mono text-cyan-400">${escapeHtml(t.category)}</p></div>
+          <button onclick="closeDrawer()" class="text-zinc-400 hover:text-white">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 space-y-4">
+          ${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" class="block px-3 py-2 rounded-lg bg-surface-950 border border-zinc-800 text-xs font-mono text-emerald-400 truncate">${escapeHtml(t.url)} ↗</a>` : ''}
+          ${t.cli ? `<div><div class="flex justify-between mb-1"><span class="text-[11px] font-mono text-zinc-500">CLI</span><button onclick="copyTextToClipboard(applyTargetToCli(state.tools.find(x=>x.id==='${escapeHtml(t.id)}').cli),'CLI copied')" class="text-[11px] font-mono text-cyan-300">Copy</button></div><pre class="p-3 rounded-xl bg-surface-950 border border-zinc-800 font-mono text-xs text-cyan-300 whitespace-pre-wrap">${escapeHtml(applyTargetToCli(t.cli))}</pre></div>` : ''}
+          <p class="p-3.5 rounded-xl bg-surface-950 border border-zinc-800 text-sm text-zinc-300 whitespace-pre-wrap">${escapeHtml(t.notes || 'No notes.')}</p>
+        </div>
+        <div class="p-4 border-t border-zinc-800 flex justify-between">
+          <div class="flex gap-2">
+            <button onclick="togglePin('${escapeHtml(t.id)}')" class="px-3 py-2 rounded-lg bg-surface-800 text-xs text-amber-300">${t.pinned ? 'Unpin' : 'Pin'}</button>
+            <button onclick="openToolModal('${escapeHtml(t.id)}')" class="px-3 py-2 rounded-lg bg-surface-800 text-xs text-white">Edit</button>
+          </div>
+          <button onclick="openDeleteConfirm('${escapeHtml(t.id)}')" class="px-3 py-2 rounded-lg bg-rose-950/50 text-xs text-rose-300">Delete</button>
+        </div>`;
+      drawerBackdrop.classList.remove('hidden');
+      detailDrawer.classList.remove('translate-x-full');
+    }
+    function closeDrawer() { state.activeToolId = null; drawerBackdrop.classList.add('hidden'); detailDrawer.classList.add('translate-x-full'); }
+
+    function setViewMode(m) { state.viewMode = m; savePrefs(); renderAll(); }
+    function handleSearch(v) { state.searchQuery = v; renderAll(); }
+    function clearSearch() { state.searchQuery = ''; searchInput.value = ''; renderAll(); }
+    function setStatusFilter(v) { state.statusFilter = v; renderAll(); }
+    function togglePinnedOnly() { state.pinnedOnly = !state.pinnedOnly; renderAll(); }
+    function toggleTag(tag) { state.selectedTags.has(tag) ? state.selectedTags.delete(tag) : state.selectedTags.add(tag); renderAll(); }
+    function resetAllFilters() { state.searchQuery = ''; state.selectedTags.clear(); state.statusFilter = 'all'; state.pinnedOnly = false; searchInput.value = ''; statusFilter.value = 'all'; renderAll(); }
+    function toggleCategory(c) { state.expandedCategories.has(c) ? state.expandedCategories.delete(c) : state.expandedCategories.add(c); renderMainView(); }
+    function expandAllCategories() { state.tools.forEach(t => state.expandedCategories.add(t.category)); renderMainView(); }
+    function collapseAllCategories() { state.expandedCategories.clear(); renderMainView(); }
+    function togglePin(id) { const t = state.tools.find(x => x.id === id); if (!t) return; t.pinned = !t.pinned; saveTools(); renderAll(); if (state.activeToolId === id) openDrawer(id); }
+
+    function openToolModal(id = null) {
+      toolForm.reset(); formToolId.value = ''; modalTitle.textContent = 'Add New Tool';
+      if (id) {
+        const t = state.tools.find(x => x.id === id); if (!t) return;
+        modalTitle.textContent = 'Edit Tool'; formToolId.value = t.id; formName.value = t.name; formUrl.value = t.url || '';
+        formCategory.value = t.category; formSubcategory.value = t.subcategory || ''; formStatus.value = t.status || 'active';
+        formPinned.checked = Boolean(t.pinned); formTags.value = (t.tags || []).join(', '); formCli.value = t.cli || ''; formNotes.value = t.notes || '';
+      }
+      toolModal.classList.remove('hidden');
+    }
+    function closeToolModal() { toolModal.classList.add('hidden'); }
+    function saveToolForm(e) {
+      e.preventDefault();
+      const id = formToolId.value;
+      const payload = {
+        id: id || generateId(formName.value), name: formName.value.trim(), url: formUrl.value.trim(),
+        category: formCategory.value.trim(), subcategory: formSubcategory.value.trim() || 'General',
+        status: formStatus.value, pinned: formPinned.checked,
+        tags: formTags.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+        cli: formCli.value.trim(), notes: formNotes.value.trim(), legend: []
+      };
+      if (id) { const i = state.tools.findIndex(x => x.id === id); if (i !== -1) state.tools[i] = payload; }
+      else state.tools.unshift(payload);
+      state.expandedCategories.add(payload.category); saveTools(); closeToolModal(); renderAll(); if (state.activeToolId === payload.id) openDrawer(payload.id);
+    }
+
+    function openConfirmModal(title, msg, label, cb) { confirmTitle.textContent = title; confirmMessage.textContent = msg; confirmActionBtn.textContent = label; state.confirmCallback = cb; confirmActionBtn.onclick = () => { cb?.(); closeConfirmModal(); }; confirmModal.classList.remove('hidden'); }
+    function closeConfirmModal() { confirmModal.classList.add('hidden'); state.confirmCallback = null; }
+    function openDeleteConfirm(id) { const t = state.tools.find(x => x.id === id); if (!t) return; openConfirmModal(`Delete "${t.name}"?`, 'Remove from local directory.', 'Delete', () => { state.tools = state.tools.filter(x => x.id !== id); saveTools(); closeDrawer(); renderAll(); }); }
+    function openResetConfirm() { openConfirmModal('Reset Directory?', 'Restore starter dataset.', 'Reset', () => { state.tools = JSON.parse(JSON.stringify(DEFAULT_TOOLS)); saveTools(); closeDrawer(); resetAllFilters(); renderAll(); }); }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state.tools, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tools.json'; a.click();
+    }
+    function triggerImport() { importFileInput.value = ''; importFileInput.click(); }
+    function handleImportFile(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { const d = JSON.parse(r.result); if (!Array.isArray(d)) return showToast('Expected JSON array', 'error'); state.tools = d; saveTools(); renderAll(); showToast(`Imported ${d.length} tools`, 'success'); }
+        catch { showToast('Invalid JSON', 'error'); }
+      };
+      r.readAsText(f);
+    }
+
+    function enterGamingSite() { gamingIntro.classList.add('intro-hidden'); }
+    window.addEventListener('keydown', e => {
+      if (!gamingIntro.classList.contains('intro-hidden') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return enterGamingSite(); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCommandPalette(); }
+      else if (e.key === 'Escape') { closeCommandPalette(); closeDorkBuilder(); closeProfileModal(); closeToolModal(); closeConfirmModal(); closeDrawer(); }
+      else if (e.key === '/' && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
+    });
+
+    function initCyberCanvas() {
+      const c = cyberCanvas, ctx = c.getContext('2d');
+      let w = c.width = innerWidth, h = c.height = innerHeight;
+      const nodes = Array.from({ length: 42 }, () => ({ x: Math.random()*w, y: Math.random()*h, vx: (Math.random()-0.5)*0.4, vy: (Math.random()-0.5)*0.4 }));
+      addEventListener('resize', () => { w = c.width = innerWidth; h = c.height = innerHeight; });
+      (function step() {
+        ctx.clearRect(0,0,w,h);
+        nodes.forEach((n,i) => {
+          n.x += n.vx; n.y += n.vy;
+          if (n.x<0||n.x>w) n.vx*=-1; if (n.y<0||n.y>h) n.vy*=-1;
+          ctx.fillStyle = 'rgba(34,211,238,0.65)'; ctx.beginPath(); ctx.arc(n.x,n.y,1.5,0,Math.PI*2); ctx.fill();
+          for (let j=i+1;j<nodes.length;j++) {
+            const m = nodes[j], d = Math.hypot(n.x-m.x, n.y-m.y);
+            if (d < 130) { ctx.strokeStyle = `rgba(34,211,238,${(1-d/130)*0.2})`; ctx.beginPath(); ctx.moveTo(n.x,n.y); ctx.lineTo(m.x,m.y); ctx.stroke(); }
+          }
+        });
+        requestAnimationFrame(step);
+      })();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCyberCanvas();
+      try { if (window.self !== window.top) { document.body.classList.add('is-embedded'); popoutLink.classList.remove('hidden'); popoutLink.classList.add('inline-flex'); } } catch {}
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
